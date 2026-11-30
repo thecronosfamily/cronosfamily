@@ -861,3 +861,16 @@ p { margin: 0 0 1em; }
 }
 
 .raid-tip { color: #ffd98a; font-size: 13px; }
+
+/* ============ Gemeinsame Wallet-Verbindung (wallet.js) ============ */
+.wpick { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(2, 8, 22, .72); backdrop-filter: blur(4px); }
+.wpick-box { position: relative; width: min(100%, 380px); padding: 24px; border-radius: 22px; border: 1px solid var(--line-strong); background: linear-gradient(180deg, #0f2350, #071434); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+.wpick-box h2 { margin: 0 0 16px; font: 700 20px var(--display); }
+.wpick-x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+.wpick-msg { margin: 12px 0 0; min-height: 18px; font-size: 14px; color: #8fd8ff; }
+.wmenu { position: fixed; z-index: 150; display: grid; gap: 4px; min-width: 200px; padding: 10px; border-radius: 16px; border: 1px solid var(--line-strong); background: #0b1b3d; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+.wmenu-addr { margin: 4px 8px 6px; font: 700 15px var(--display); color: var(--gold); }
+.wmenu a, .wmenu button { display: block; padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; color: var(--text); font: 500 15px var(--font); text-align: left; text-decoration: none; cursor: pointer; }
+.wmenu a:hover, .wmenu button:hover { background: rgba(255, 255, 255, .06); }
+.wmenu button { color: #ffb4a8; }
+.raid-wlogin { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }

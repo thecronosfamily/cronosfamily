@@ -190,16 +190,10 @@
     if (!Number.isInteger(id) || id < 1 || id > 777) { status('Lion numbers go from 1 to 777.'); return; }
     selectLion(id);
   });
-  async function connect() {
-    const p = window.ethereum;
-    if (!p) { status('No wallet found in this browser. Paste your wallet address instead, or open this page in your wallet app.'); $('#st-addr').focus(); return; }
-    try {
-      const [a] = await p.request({ method: 'eth_requestAccounts' });
-      if (a) { $('#st-addr').value = a; $('#studio-connect-label').textContent = a.slice(0, 6) + '…' + a.slice(-4); loadWallet(a); }
-    } catch (e) { status('The wallet connection was cancelled.'); }
-  }
-  $('#st-wallet').addEventListener('click', connect);
-  $('#studio-connect').addEventListener('click', connect);
+  /* Wallet kommt aus wallet.js (eine Verbindung für die ganze Website) */
+  const W = window.CrofamWallet;
+  W.on(a => { if (a) { $('#st-addr').value = a; loadWallet(a); } });
+  $('#st-wallet').addEventListener('click', () => { if (W.account) loadWallet(W.account); else W.connect(); });
 
   /* Tabs und Optionen */
   function setFormat(f) {

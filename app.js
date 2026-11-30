@@ -203,14 +203,12 @@
     const shortA = a => a.slice(0, 6) + '…' + a.slice(-4);
     const num = n => (Math.round(n * 100) / 100).toLocaleString('en-US');
     const multOf = (n, total) => total > 0 && n >= total ? 2 : Math.round((1 + 0.05 * n) * 100) / 100;
-    let provider = null, account = null, run = 0, lastCount = null, power = null, wcProvider = null;
+    let account = null, run = 0, lastCount = null, power = null;
 
     function say(msg, err) { status.textContent = msg || ''; status.classList.toggle('is-error', Boolean(err)); }
 
-    /* EIP-6963: alle installierten Wallets einsammeln */
-    const found = new Map();
-    window.addEventListener('eip6963:announceProvider', e => { const d = e.detail; if (d && d.info && d.provider) found.set(d.info.uuid || d.info.name, d); });
-    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    /* Die Wallet-Verbindung kommt aus wallet.js (eine Verbindung für die ganze Website) */
+    const W = window.CrofamWallet;
 
     function render(lions, tattooList, opts = {}) {
       const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
@@ -337,85 +335,15 @@
     }
 
     function setConnected(a) {
-      account = a; hdr.classList.toggle('is-connected', Boolean(a)); hdrLabel.textContent = a ? shortA(a) : 'Connect wallet';
+      account = a;
       btn.hidden = Boolean(a); off.hidden = !a; picker.hidden = true;
       power = null; renderVote();
       if (a) show(a, 'Connected wallet');
       else { run++; addrBox.hidden = true; grid.replaceChildren(); render([], CFG.projectTattoos, { empty: 'Connect a wallet to calculate.' }); say(''); }
     }
 
-    async function connectWith(p) {
-      picker.hidden = true; say('Confirm the connection in your wallet…');
-      try {
-        const accs = await p.request({ method: 'eth_requestAccounts' });
-        if (!accs || !accs[0]) { say('No account was shared.', true); return; }
-        provider = p;
-        try { await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CRONOS.chainId }] }); }
-        catch (err) {
-          const code = err && (err.code || (err.data && err.data.originalError && err.data.originalError.code));
-          if (code === 4902 || code === -32603) { try { await p.request({ method: 'wallet_addEthereumChain', params: [CRONOS] }); } catch (e2) { /* Lesen geht trotzdem */ } }
-        }
-        if (p.on && !p._crofam) {
-          p._crofam = true;
-          p.on('accountsChanged', a => { if (provider === p) setConnected(a && a[0] ? a[0] : null); });
-        }
-        setConnected(accs[0]);
-      } catch (err) {
-        say(err && err.code === 4001 ? 'The connection was cancelled in the wallet.' : 'The wallet could not connect. Please try again.', true);
-      }
-    }
-
-    /* ---- WalletConnect über Reown AppKit (wird erst beim Klick geladen) ---- */
-    const WC = {
-      projectId: '559a8d8afa8c3d926aeccbf226e67239',   // Reown-Projekt CROFAM, Allowlist: thecronosfamily.com + www
-      cdn: 'https://cdn.jsdelivr.net/npm/@reown/appkit-cdn@1.8.24/dist/appkit.js'
-    };
-    let appkit = null, viaWC = false;
-    async function loadAppKit() {
-      if (appkit) return appkit;
-      const m = await import(WC.cdn);
-      const cronos = (m.networks && m.networks.cronos) || {
-        id: 25, name: 'Cronos', nativeCurrency: CRONOS.nativeCurrency,
-        rpcUrls: { default: { http: CRONOS.rpcUrls } }, blockExplorers: { default: { name: 'Cronos Explorer', url: CRONOS.blockExplorerUrls[0] } },
-        chainNamespace: 'eip155', caipNetworkId: 'eip155:25'
-      };
-      const adapter = new m.WagmiAdapter({ projectId: WC.projectId, networks: [cronos] });
-      appkit = m.createAppKit({
-        adapters: [adapter], networks: [cronos], defaultNetwork: cronos, projectId: WC.projectId,
-        metadata: { name: 'The Cronos Family', description: 'See your Lionhearts and your CROFAM voting power.', url: location.origin, icons: [location.origin + '/assets/crofam-logo-96.png'] },
-        features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, send: false, history: false },
-        themeMode: 'dark', themeVariables: { '--w3m-accent': '#ffc247', '--w3m-border-radius-master': '2px' }
-      });
-      appkit.subscribeAccount(st => {
-        if (!viaWC) return;
-        if (st && st.isConnected && st.address) { if (st.address !== account) setConnected(st.address); }
-        else if (account) setConnected(null);
-      });
-      try { if (appkit.subscribeProviders) appkit.subscribeProviders(st => { wcProvider = st && st.eip155 ? st.eip155 : null; }); } catch (e) { /* ältere Version */ }
-      return appkit;
-    }
-    async function connectWC() {
-      picker.hidden = true; say('Loading WalletConnect…');
-      try { const k = await loadAppKit(); viaWC = true; provider = null; say(''); await k.open(); }
-      catch (e) { say('WalletConnect could not be loaded. Check your connection or use a wallet in this browser.', true); }
-    }
-
-    function connect() {
-      const list = [...found.values()];
-      if (!list.length && window.ethereum) list.push({ info: { name: 'Browser wallet' }, provider: window.ethereum });
-      if (!list.length) return connectWC();   // keine Browser-Wallet: direkt QR-Code / Handy-Wallet
-      picker.hidden = false;
-      const wc = document.createElement('button'); wc.type = 'button'; wc.className = 'wc';
-      wc.innerHTML = '<span class="wc-icon" aria-hidden="true"></span><span>WalletConnect<small>QR code or mobile wallet</small></span>';
-      wc.addEventListener('click', connectWC);
-      picker.replaceChildren(...list.map(d => {
-        const b = document.createElement('button'); b.type = 'button';
-        if (d.info.icon) { const i = document.createElement('img'); i.src = d.info.icon; i.alt = ''; b.append(i); }
-        b.append(d.info.name || 'Wallet'); b.addEventListener('click', () => { viaWC = false; connectWith(d.provider); }); return b;
-      }), wc);
-      say('Choose a wallet.');
-    }
-
+    function connect() { picker.hidden = true; W.connect(); }
+    W.on(a => setConnected(a));
 
     /* ================= Umfragen ================= */
     const VOTE_API = window.CROFAM_VOTE_API || 'https://crofam-votes.thecronosfamily.workers.dev';   // Vote-Server (Cloudflare Worker)
@@ -531,13 +459,10 @@
       const sel = form.querySelector('input[type=radio]:checked');
       if (!sel) { st.textContent = 'Choose an option first.'; st.classList.add('is-error'); return; }
       const i = Number(sel.value), label = p.options[i].label;
-      const signerP = viaWC ? (wcProvider || (appkit && appkit.getWalletProvider && appkit.getWalletProvider())) : provider;
-      if (!signerP) { st.textContent = 'Reconnect your wallet to sign.'; st.classList.add('is-error'); return; }
       const message = `CROFAM vote\nPoll: ${p.id}\nOption: ${i} - ${label}\nWallet: ${account}\nIssued: ${new Date().toISOString()}`;
-      const hexMsg = '0x' + [...new TextEncoder().encode(message)].map(x => x.toString(16).padStart(2, '0')).join('');
       busyVote = true; b.disabled = true; st.classList.remove('is-error'); st.textContent = 'Confirm the signature in your wallet…';
       try {
-        const signature = await signerP.request({ method: 'personal_sign', params: [hexMsg, account] });
+        const signature = await W.sign(message);
         st.textContent = 'Counting your vote…';
         const j = await api('/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message, signature }) });
         if (!j.ok) throw new Error(j.error || 'The vote was not accepted.');
@@ -546,7 +471,7 @@
         await loadPolls();
         if (j.skipped) showToast(`${j.skipped} lion${j.skipped === 1 ? '' : 's'} already voted from another wallet and did not count again.`);
       } catch (err) {
-        st.textContent = err && err.code === 4001 ? 'The signature was cancelled in the wallet.' : (err && err.message) || 'The vote could not be sent.';
+        st.textContent = err && err.code === 4001 ? 'The signature was cancelled in the wallet.' : (err && (err.user || err.message)) || 'The vote could not be sent.';
         st.classList.add('is-error');
       } finally { busyVote = false; b.disabled = false; }
     }
@@ -588,8 +513,7 @@
     setInterval(() => { if (!document.hidden && polls && polls.some(p => p.status !== 'closed')) loadPolls(); }, 60000);
 
     btn.addEventListener('click', connect);
-    off.addEventListener('click', async () => { if (viaWC && appkit) { try { await appkit.disconnect(); } catch (e) { /* egal */ } } viaWC = false; provider = null; setConnected(null); showToast('Wallet disconnected.'); });
-    hdr.addEventListener('click', () => { root.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); if (!account) connect(); });
+    off.addEventListener('click', async () => { await W.disconnect(); showToast('Wallet disconnected.'); });
     el('vault-lookup').addEventListener('submit', e => {
       e.preventDefault(); const v = el('lookup-input').value.trim();
       if (!isAddr(v)) { say('Enter a full Cronos address that starts with 0x and has 42 characters.', true); return; }

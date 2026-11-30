@@ -552,7 +552,7 @@ p { margin: 0 0 1em; }
   .tr-addresses { grid-template-columns: 1fr; }
   .header-wallet { order: 2; position: relative; justify-content: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border-radius: 12px; }
   .header-wallet .wallet-icon { display: block; }
-  .header-wallet #wallet-header-label, .header-wallet #studio-connect-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .header-wallet #wallet-header-label, .header-wallet #studio-connect-label, .header-wallet #raid-connect-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .header-wallet .dot { position: absolute; top: 7px; right: 7px; }
   .header-wallet:not(.is-connected) .dot { display: none; }
   .menu-toggle { order: 3; margin-left: 0; }
@@ -859,3 +859,5 @@ p { margin: 0 0 1em; }
   .raid-grid { grid-template-columns: 1fr; }
   .raid-me { position: static; order: -1; }
 }
+
+.raid-tip { color: #ffd98a; font-size: 13px; }

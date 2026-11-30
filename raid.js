@@ -40,7 +40,7 @@
 
   function renderMe() {
     const xi = $('#x-info'), wi = $('#w-info');
-    $('#x-login').hidden = Boolean(me); $('#x-logout').hidden = !me;
+    $('#x-login').hidden = Boolean(me); $('#x-logout').hidden = !me; $('#x-tip').hidden = Boolean(me);
     $('#step-x').classList.toggle('is-done', Boolean(me));
     $('#step-w').classList.toggle('is-done', Boolean(me && me.wallet));
     if (me) { xi.textContent = ''; const b = document.createElement('strong'); b.className = 'raid-handle'; b.textContent = '@' + me.handle; xi.append('Logged in as ', b); }
@@ -171,9 +171,44 @@
   $('#x-login').addEventListener('click', () => { location.href = API + '/x/login'; });
   $('#x-logout').addEventListener('click', async () => { await api('/x/logout', { method: 'POST' }).catch(() => {}); store.set(''); me = null; renderMe(); load(); });
 
+  /* Wallet: Browser-Wallet (z. B. im Wallet-Browser), sonst WalletConnect über Reown AppKit (wie auf der Startseite) */
+  const WC = { projectId: '559a8d8afa8c3d926aeccbf226e67239', cdn: 'https://cdn.jsdelivr.net/npm/@reown/appkit-cdn@1.8.24/dist/appkit.js' };
+  let appkit = null, wcAcc = null, wcProv = null;
+  async function loadAppKit() {
+    if (appkit) return appkit;
+    const m = await import(WC.cdn);
+    const cronos = (m.networks && m.networks.cronos) || { id: 25, name: 'Cronos', nativeCurrency: { name: 'Cronos', symbol: 'CRO', decimals: 18 },
+      rpcUrls: { default: { http: ['https://evm.cronos.org'] } }, blockExplorers: { default: { name: 'Cronos Explorer', url: 'https://explorer.cronos.org' } }, chainNamespace: 'eip155', caipNetworkId: 'eip155:25' };
+    const adapter = new m.WagmiAdapter({ projectId: WC.projectId, networks: [cronos] });
+    appkit = m.createAppKit({ adapters: [adapter], networks: [cronos], defaultNetwork: cronos, projectId: WC.projectId,
+      metadata: { name: 'The Cronos Family', description: 'Raid to Earn: link your wallet to your X account.', url: location.origin, icons: [location.origin + '/assets/crofam-logo-96.png'] },
+      features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, send: false, history: false },
+      themeMode: 'dark', themeVariables: { '--w3m-accent': '#ffc247', '--w3m-border-radius-master': '2px' } });
+    appkit.subscribeAccount(st => { wcAcc = st && st.isConnected && st.address ? st.address : null; });
+    try { if (appkit.subscribeProviders) appkit.subscribeProviders(st => { wcProv = st && st.eip155 ? st.eip155 : null; }); } catch (e) { /* ältere Version */ }
+    return appkit;
+  }
+  async function viaWalletConnect() {
+    status('Loading WalletConnect…');
+    let k;
+    try { k = await loadAppKit(); } catch (e) { throw Object.assign(new Error('wc'), { user: 'WalletConnect could not be loaded. Please check your connection and try again.' }); }
+    if (!wcAcc) {
+      status('Choose your wallet and approve the connection.');
+      await k.open();
+      const t0 = Date.now();
+      while (!wcAcc) {   // warten, bis die Wallet verbunden ist (höchstens 3 Minuten)
+        await new Promise(r => setTimeout(r, 500));
+        if (Date.now() - t0 > 180000) throw Object.assign(new Error('timeout'), { user: 'No wallet was connected. Please try again.' });
+      }
+      try { k.close(); } catch (e) { /* egal */ }
+    }
+    const p = wcProv || (k.getWalletProvider && k.getWalletProvider());
+    if (!p) throw Object.assign(new Error('noprov'), { user: 'The wallet connection is not ready yet. Please tap "Link wallet" again.' });
+    return { p, a: wcAcc };
+  }
   async function walletAccount() {
     const p = window.ethereum;
-    if (!p) throw Object.assign(new Error('nowallet'), { user: 'No wallet found in this browser. Open this page in the browser of your wallet app (for example Crypto.com Onchain or MetaMask).' });
+    if (!p) return viaWalletConnect();
     const [a] = await p.request({ method: 'eth_requestAccounts' });
     if (!a) throw Object.assign(new Error('noacc'), { user: 'No account was shared.' });
     return { p, a };
@@ -183,7 +218,7 @@
     const b = $('#w-link'); b.disabled = true;
     try {
       const { p, a } = await walletAccount();
-      status('Confirm the signature in your wallet. It is free and sends nothing.');
+      status('Confirm the signature in your wallet app. It is free and sends nothing.');
       const message = `CROFAM X link\nX: @${me.handle}\nX ID: ${me.xId}\nWallet: ${a.toLowerCase()}\nIssued: ${new Date().toISOString()}`;
       const hex = '0x' + [...new TextEncoder().encode(message)].map(x => x.toString(16).padStart(2, '0')).join('');
       const signature = await p.request({ method: 'personal_sign', params: [hex, a] });
@@ -197,7 +232,7 @@
   });
   $('#raid-connect').addEventListener('click', () => { $('#h-me').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
-  if (loginError) status(loginError, true);
+  if (loginError) status(loginError + ' If X says you cannot log in right now, open thecronosfamily.com/raid.html in Safari or Chrome instead of the wallet browser.', true);
   load();
   timer = setInterval(tick, 1000);
   setInterval(() => { if (!document.hidden) load(); }, 60000);

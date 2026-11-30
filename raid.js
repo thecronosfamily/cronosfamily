@@ -40,11 +40,11 @@
 
   function renderMe() {
     const xi = $('#x-info'), wi = $('#w-info');
-    $('#x-login').hidden = Boolean(me); $('#x-logout').hidden = !me; $('#x-tip').hidden = Boolean(me); $('#w-login-box').hidden = Boolean(me);
+    $('#signin-opts').hidden = Boolean(me); $('#x-logout').hidden = !me; $('#x-tip').hidden = Boolean(me); $('#x-title').textContent = me ? 'Signed in' : 'Sign in';
     $('#step-x').classList.toggle('is-done', Boolean(me));
     $('#step-w').classList.toggle('is-done', Boolean(me && me.wallet));
     if (me) { xi.textContent = ''; const b = document.createElement('strong'); b.className = 'raid-handle'; b.textContent = '@' + me.handle; xi.append('Logged in as ', b); }
-    else xi.textContent = 'So we know which replies are yours.';
+    else xi.textContent = 'So we know which replies are yours. Choose one:';
     const wb = $('#w-link');
     if (me && me.wallet) { wi.textContent = 'Linked to ' + short(me.wallet) + '. This link is permanent.'; wb.hidden = true; }
     else {

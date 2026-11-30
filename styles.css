@@ -873,4 +873,12 @@ p { margin: 0 0 1em; }
 .wmenu a, .wmenu button { display: block; padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; color: var(--text); font: 500 15px var(--font); text-align: left; text-decoration: none; cursor: pointer; }
 .wmenu a:hover, .wmenu button:hover { background: rgba(255, 255, 255, .06); }
 .wmenu button { color: #ffb4a8; }
-.raid-wlogin { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.raid-signin { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.raid-opt { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 194, 71, .45); background: rgba(2, 9, 26, .55); }
+.raid-opt.is-wallet { border-color: rgba(0, 229, 255, .5); }
+.raid-opt .raid-sub { margin: 0; font-size: 13px; }
+.raid-opt .button { width: 100%; justify-content: center; }
+.raid-opt-tag { justify-self: start; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255, 194, 71, .55); font: 700 11px var(--font); letter-spacing: .08em; text-transform: uppercase; color: #ffd98a; }
+.raid-opt.is-wallet .raid-opt-tag { border-color: rgba(0, 229, 255, .6); color: var(--cyan); }
+.raid-btn-cyan { background: linear-gradient(180deg, #45ecff, #12b8e6); color: #04122e; border: 0; box-shadow: 0 0 18px rgba(0, 229, 255, .35); }
+.raid-btn-cyan:hover { filter: brightness(1.08); }

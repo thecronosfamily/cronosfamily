@@ -23,7 +23,7 @@
   <link rel="preload" href="assets/fonts/poppins-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=20261130f">
+  <link rel="stylesheet" href="styles.css?v=20261130g">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,14 +66,21 @@
           <aside class="studio-panel raid-me" aria-labelledby="h-me">
             <h2 id="h-me">Your account</h2>
             <ol class="raid-steps">
-              <li id="step-x"><span class="raid-num">1</span><div><strong>Log in with X</strong>
+              <li id="step-x"><span class="raid-num">1</span><div><strong id="x-title">Sign in</strong>
                 <p class="raid-sub" id="x-info">So we know which replies are yours.</p>
-                <p class="raid-sub raid-tip" id="x-tip">Only needed once. If X blocks the login inside your wallet app, open this page in Safari or Chrome.</p>
-                <button class="button button-solid" type="button" id="x-login">Log in with X</button>
-                <div class="raid-wlogin" id="w-login-box">
-                  <p class="raid-sub">Already linked your wallet? Sign in with it, in any browser or wallet app.</p>
-                  <button class="button button-ghost" type="button" id="w-login">Sign in with wallet</button>
+                <div class="raid-signin" id="signin-opts">
+                  <div class="raid-opt">
+                    <span class="raid-opt-tag">First time</span>
+                    <button class="button button-solid" type="button" id="x-login">Log in with X</button>
+                    <p class="raid-sub">Only needed once, to link your X account to your wallet.</p>
+                  </div>
+                  <div class="raid-opt is-wallet" id="w-login-box">
+                    <span class="raid-opt-tag">Already linked</span>
+                    <button class="button raid-btn-cyan" type="button" id="w-login">Sign in with wallet</button>
+                    <p class="raid-sub">Free signature. Works in any browser or wallet app, no X login needed.</p>
+                  </div>
                 </div>
+                <p class="raid-sub raid-tip" id="x-tip">If X blocks the login inside your wallet app, open this page once in Safari or Chrome.</p>
                 <button class="button button-ghost raid-small" type="button" id="x-logout" hidden>Log out</button></div></li>
               <li id="step-w"><span class="raid-num">2</span><div><strong>Link your wallet</strong>
                 <p class="raid-sub" id="w-info">One wallet per X account, for good. Free signature, no transaction.</p>
@@ -116,6 +123,6 @@
     <p class="footer-disclaimer">Not financial advice. Crypto assets are volatile and you can lose your entire investment. $CROFAM is a community project and is not affiliated with Crypto.com.</p>
   </footer>
   <script src="wallet.js?v=20261130a" defer></script>
-  <script src="raid.js?v=20261130c" defer></script>
+  <script src="raid.js?v=20261130d" defer></script>
 </body>
 </html>

@@ -365,7 +365,7 @@
       if (active) return active;
       const up = polls.filter(p => p.status === 'upcoming').sort((a, b) => a.startsAt - b.startsAt)[0];
       if (up) return up;
-      return polls.find(p => p.status === 'closed' && Date.now() - p.endsAt < 21 * 864e5) || null;
+      return polls.find(p => p.status === 'closed' && Date.now() - p.endsAt < 2 * 864e5) || null;
     }
     function resultRows(p, compact) {
       const lead = leader(p);

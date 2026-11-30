@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>CROFAM Poll Admin</title>
+  <title>CROFAM Admin</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261130b">
   <style>
     .admin { max-width: 980px; margin: 0 auto; padding: 48px var(--gutter) 100px; display: grid; gap: 22px; }
     .admin h1 { font-size: clamp(30px, 4vw, 42px); }
@@ -33,6 +33,9 @@
     .stats span { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-strong); font-size: 13px; }
     .prog { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 12px; }
     .prog span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f2a922, #ffd76a); }
+    .rtable { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    .rtable th, .rtable td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .rtable th { color: #8fd8ff; }
     @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -79,6 +82,37 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
       <p class="msg" id="list-msg" role="status"></p>
     </section>
 
+
+    <section class="box gold" aria-labelledby="h-raid" id="sec-raid" hidden>
+      <h2 id="h-raid">Start a raid (Raid to Earn)</h2>
+      <p class="muted" style="margin-top:0" id="raid-setup"></p>
+      <form id="new-raid" novalidate>
+        <div class="field"><label for="r-url">Post to raid</label><input id="r-url" type="url" placeholder="https://x.com/TheCronosFamily/status/…" autocomplete="off"></div>
+        <div class="field"><label for="r-text">Required reply text</label><input id="r-text" maxlength="200" value="WE are the $CROFAM!"><small>The reply must contain this text. Upper and lower case and extra spaces do not matter.</small></div>
+        <div class="field"><label for="r-note">Note for raiders (optional)</label><input id="r-note" maxlength="400" placeholder="For example: Add your own words, spam gets removed."></div>
+        <div class="field"><label for="r-img">Image to copy (optional)</label><input id="r-img" type="file" accept="image/png,image/jpeg,image/gif,image/webp"><small>Large images are shrunk to 1600 px. Max 1.5 MB.</small></div>
+        <label class="studio-check" style="margin-bottom:14px"><input type="checkbox" id="r-reqimg"> The reply must include an image</label>
+        <div class="row">
+          <div class="field"><label for="r-pool">Token pool ($CROFAM)</label><input id="r-pool" type="number" min="1" step="any" value="1000000"></div>
+          <div class="field"><label for="r-dec">Decimals in the CSV</label><input id="r-dec" type="number" min="0" max="6" value="0"><small>0 = whole tokens. Amounts are rounded down.</small></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="r-start">Start</label><input id="r-start" type="datetime-local"></div>
+          <div class="field"><label for="r-end">End</label><input id="r-end" type="datetime-local"></div>
+        </div>
+        <div class="actions"><button class="button button-solid" type="submit">Start raid</button></div>
+        <p class="msg" id="raid-msg" role="status"></p>
+      </form>
+    </section>
+
+    <section class="box" aria-labelledby="h-raids" id="sec-raids" hidden>
+      <div class="actions" style="justify-content:space-between"><h2 id="h-raids" style="margin:0">Raids</h2><button class="button button-ghost" type="button" id="raid-reload">Refresh</button></div>
+      <p class="muted">After a raid ends, click <strong>Finalize</strong>. It checks every reply again, measures the voting power right now and splits the pool. Then download the CSV and upload it in the WolfSwap sender.</p>
+      <ul class="plist" id="rlist" style="margin-top:14px"></ul>
+      <p class="msg" id="rlist-msg" role="status"></p>
+      <div id="raid-detail"></div>
+    </section>
+
     <section class="box" aria-labelledby="h-set" id="sec-set" hidden>
       <h2 id="h-set">Lionhearts settings</h2>
       <p class="muted" style="margin-top:0">Fill these in after the mint. Voting only works once the contract is set.</p>
@@ -109,6 +143,7 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
     const pad2 = n => String(n).padStart(2, '0');
     const local = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     $('start').value = local(new Date()); $('end').value = local(new Date(Date.now() + 7 * 864e5));
+    $('r-start').value = local(new Date()); $('r-end').value = local(new Date(Date.now() + 864e5));
     function msg(id, text, kind) { const m = $(id); m.textContent = text; m.className = 'msg' + (kind ? ' ' + kind : ''); }
     async function call(method, path, body) {
       const res = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + TOKEN, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -121,8 +156,10 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
       try {
         await call('GET', '/admin/check');
         try { localStorage.setItem('crofam-vote-api', API); sessionStorage.setItem('crofam-admin', TOKEN); } catch (e) { /* egal */ }
-        msg('login-msg', 'Signed in.', 'ok'); ['sec-new', 'sec-list', 'sec-set'].forEach(id => { $(id).hidden = false; });
-        loadPolls(); loadSettings();
+        msg('login-msg', 'Signed in.', 'ok'); ['sec-new', 'sec-list', 'sec-raid', 'sec-raids', 'sec-set'].forEach(id => { $(id).hidden = false; });
+        loadPolls(); loadSettings(); loadRaids();
+        const chk = await call('GET', '/admin/check');
+        $('raid-setup').textContent = (chk.xLogin ? 'X login: ready. ' : 'X login: missing secret X_CLIENT_SECRET in Cloudflare. ') + (chk.xRead ? 'Reply check: ready.' : 'Reply check: missing secret X_BEARER in Cloudflare.');
       } catch (e) { msg('login-msg', e.message === 'Failed to fetch' ? 'The server could not be reached. Check the address.' : e.message, 'err'); }
     });
     $('new-poll').addEventListener('submit', async e => {
@@ -152,6 +189,81 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
       } catch (e) { msg('list-msg', 'The polls could not be loaded.', 'err'); }
     }
     $('reload').addEventListener('click', loadPolls);
+    /* ---- Raid to Earn ---- */
+    function readImage(file) {
+      return new Promise((res, rej) => {
+        if (!file) return res(null);
+        const fr = new FileReader();
+        fr.onload = () => {
+          const url = fr.result;
+          if (file.size <= 1200000 && /^image\/(gif|png|jpeg|webp)$/.test(file.type)) {
+            const im = new Image(); im.onload = () => { if (Math.max(im.width, im.height) <= 1600 || file.type === 'image/gif') res(url); else shrink(im); }; im.onerror = rej; im.src = url; return;
+          }
+          const im = new Image(); im.onload = () => shrink(im); im.onerror = rej; im.src = url;
+        };
+        function shrink(im) {
+          const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          res(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', .88));
+        }
+        fr.onerror = rej; fr.readAsDataURL(file);
+      });
+    }
+    $('new-raid').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        msg('raid-msg', 'Saving…');
+        const image = await readImage($('r-img').files[0]);
+        const j = await call('POST', '/admin/raids', { tweetUrl: $('r-url').value.trim(), requiredText: $('r-text').value, note: $('r-note').value, image, requireImage: $('r-reqimg').checked,
+          pool: Number($('r-pool').value), decimals: Number($('r-dec').value), startsAt: new Date($('r-start').value).getTime() || Date.now(), endsAt: new Date($('r-end').value).getTime() });
+        msg('raid-msg', `Raid #${j.id} started. It shows on thecronosfamily.com/raid.html right away.`, 'ok'); loadRaids();
+      } catch (err) { msg('raid-msg', err.message, 'err'); }
+    });
+    function btn(text, cls, fn) { const b = document.createElement('button'); b.className = 'button ' + (cls || 'button-ghost'); b.type = 'button'; b.textContent = text; b.onclick = fn; return b; }
+    async function loadRaids() {
+      try {
+        const j = await (await fetch(API + '/raids')).json(); const ul = $('rlist'); ul.replaceChildren();
+        if (!j.raids.length) { msg('rlist-msg', 'No raids yet.'); return; } msg('rlist-msg', '');
+        j.raids.forEach(r => {
+          const li = document.createElement('li'), info = document.createElement('div'), t = document.createElement('strong'), s = document.createElement('small');
+          t.textContent = `#${r.id} "${r.requiredText}" · ${Number(r.pool).toLocaleString('en-US')} $CROFAM`;
+          s.textContent = `${r.status} · ${new Date(r.startsAt).toLocaleString()} to ${new Date(r.endsAt).toLocaleString()} · ${r.participants} raiders` + (r.result ? ` · ${r.result.recipients} recipients, ${r.result.distributed.toLocaleString('en-US')} $CROFAM` : '');
+          info.append(t, s); const act = document.createElement('div'); act.className = 'actions';
+          act.append(btn('Details', '', () => showRaid(r.id)));
+          if (r.status === 'active' || r.status === 'upcoming') act.append(btn('End now', '', async () => { await call('POST', `/admin/raids/${r.id}/close`).catch(e => msg('rlist-msg', e.message, 'err')); loadRaids(); }));
+          if (r.status === 'ended' || r.status === 'finalized') act.append(btn(r.status === 'finalized' ? 'Finalize again' : 'Finalize', 'button-solid', async ev => {
+            ev.target.disabled = true; msg('rlist-msg', 'Checking replies and measuring voting power… this can take up to a minute.');
+            try { const f = await call('POST', `/admin/raids/${r.id}/finalize`); msg('rlist-msg', `Finalized: ${f.recipients.length} recipients, ${f.distributed.toLocaleString('en-US')} $CROFAM. Download the CSV.`, 'ok'); loadRaids(); showRaid(r.id); }
+            catch (e) { msg('rlist-msg', e.message, 'err'); ev.target.disabled = false; }
+          }));
+          if (r.status === 'finalized') act.append(btn('Download CSV', 'button-gold', () => downloadCsv(r.id)));
+          const del = btn('Delete', 'button-ghost danger', async () => { if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Click again to delete'; return; } await call('DELETE', `/admin/raids/${r.id}`).catch(e => msg('rlist-msg', e.message, 'err')); loadRaids(); });
+          act.append(del); li.append(info, act); ul.append(li);
+        });
+      } catch (e) { msg('rlist-msg', 'The raids could not be loaded.', 'err'); }
+    }
+    async function downloadCsv(id) {
+      try {
+        const res = await fetch(`${API}/admin/raids/${id}/csv`, { headers: { authorization: 'Bearer ' + TOKEN } });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Download failed.');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(await res.blob()); a.download = `crofam-raid-${id}.csv`; document.body.append(a); a.click(); a.remove();
+      } catch (e) { msg('rlist-msg', e.message, 'err'); }
+    }
+    async function showRaid(id) {
+      const box = $('raid-detail'); box.replaceChildren();
+      try {
+        const j = await call('GET', `/admin/raids/${id}`), res = j.raid.results;
+        const h = document.createElement('h2'); h.style.marginTop = '24px'; h.textContent = `Raid #${id}: ${res ? 'result' : 'entries'}`; box.append(h);
+        const tbl = document.createElement('table'); tbl.className = 'rtable';
+        const rows = res ? [['X', 'Wallet', 'Lions', 'Power', '$CROFAM'], ...res.recipients.map(r => ['@' + r.handle, r.wallet, r.lions, r.power, r.amount.toLocaleString('en-US')]), ...res.others.map(r => ['@' + r.handle, r.wallet, '', '', r.reason])]
+          : [['X', 'Wallet', 'Status', 'Reply', 'Note'], ...j.entries.map(e => ['@' + e.handle, e.wallet, e.status, e.reply_id || '', e.reason])];
+        rows.forEach((r, i) => { const tr = document.createElement('tr'); r.forEach(c => { const td = document.createElement(i ? 'td' : 'th'); td.textContent = c; tr.append(td); }); tbl.append(tr); });
+        const wrap = document.createElement('div'); wrap.style.overflowX = 'auto'; wrap.append(tbl); box.append(wrap);
+        if (res) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = `Total voting power ${res.totalPower} · ${res.distributed.toLocaleString('en-US')} of ${j.raid.pool.toLocaleString('en-US')} $CROFAM shared.`; box.append(p); }
+      } catch (e) { msg('rlist-msg', e.message, 'err'); }
+    }
+    $('raid-reload').addEventListener('click', loadRaids);
+
     async function loadSettings() {
       try { const j = await (await fetch(API + '/settings')).json(); $('contract').value = j.contract || ''; $('tattoos').value = (j.projectTattoos && j.projectTattoos.length ? j.projectTattoos : DEFAULT_TATTOOS).join('\n'); if (j.traitsLoaded) msg('tr-msg', `${j.traitsLoaded} lions are stored on the vote server.`, 'ok'); } catch (e) { /* egal */ }
     }

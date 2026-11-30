@@ -11,6 +11,8 @@
   const TREASURY = '0xeef6783014abeC80397B67e259Df1DBbE5f94A19';
   const OBS_PM = '0xe1a0f7944b00fee6f130a44c6d0482b19618b30c';        // Obsidian V3 Positions (NFT-Positionen)
   const OBS_FACTORY = '0x1638a449e99693fcb617380c5c3863df816c3b0b';   // Obsidian V3 Factory
+  const VVS_POOL = '0x2b70cbe881dccfa26b58fc2d0215e30b2520b677';      // CROFAM/WCRO VVS V3 Pool
+  const OBS_POOL = '0x1c336be08e54fa6529e57a15a306e3beddce6430';      // CROFAM/WCRO Obsidian V3 Pool
   const VVS_PM = '0xc2ddb059fec2afa593dff9c70fda2cfabe9b4ec8';        // VVS V3 Positions (Pool vom Token-Start, 1 % Fee)
   const VVS_FACTORY = '0x40ab11c64e9ff5368f09343ac860dafa34e14c35';   // VVS V3 Factory
   const RPCS = ['https://evm.cronos.org', 'https://cronos-evm-rpc.publicnode.com'];
@@ -104,7 +106,10 @@
         $('#ls-price').textContent = price(pu);
         $('#ls-mcap').textContent = usd(m && m.mcap ? m.mcap : pu * TOTAL_SUPPLY);
       }
-      if (m && m.liquidity) $('#ls-liq').textContent = usd(m.liquidity);
+      // Summe beider Pools (VVS + Obsidian), direkt aus Cronos gelesen; sonst DexScreener
+      const pl = live.pools && p ? (live.pools.crofam * p.crofamCro + live.pools.wcro) * p.croUsd : 0;
+      if (pl > 0) { $('#ls-liq').textContent = usd(pl); $('#ls-liq').title = 'VVS V3 + Obsidian V3 pools combined'; }
+      else if (m && m.liquidity) $('#ls-liq').textContent = usd(m.liquidity);
       const ch = $('#ls-change');
       if (m && typeof m.change24 === 'number' && isFinite(m.change24)) {
         ch.hidden = false; ch.textContent = (m.change24 >= 0 ? '+' : '') + m.change24.toFixed(1) + '% 24h';
@@ -619,13 +624,13 @@
       { key: 'crofam', name: '$CROFAM', sub: 'In the wallet', color: '#ffc247', sym: 'CROFAM', toCro: b => b * state.prices.crofamCro },
       { key: 'wcro', name: 'WCRO', sub: 'Wrapped CRO', color: '#7a8cff', sym: 'WCRO', toCro: b => b },
       { key: 'cro', name: 'CRO', sub: 'Native balance', color: '#b9c7e6', sym: 'CRO', toCro: b => b },
-      { key: 'rewards', name: 'Lionhearts Staking Rewards Wallet', sub: 'Paid out daily to Lionhearts stakers until 22 Feb 2027', color: '#ff7ab8', sym: 'CROFAM', toCro: b => b * state.prices.crofamCro },
-      { key: 'lp', name: 'CROFAM/WCRO V3 Liquidity', color: '#3ee39b', lp: true,
+      { key: 'rewards', name: 'NFT Staking Rewards', sub: 'Paid out daily to Lionhearts stakers until 22 Feb 2027', color: '#ff7ab8', sym: 'CROFAM', toCro: b => b * state.prices.crofamCro },
+      { key: 'lp', name: 'OBS V3 Liquidity', color: '#3ee39b', lp: true,
         sub: () => { const n = state.lp.ids.length, ids = state.lp.ids.map(i => '#' + i).join(', ');
           return n === 1 ? `Obsidian V3 position ${ids}${state.lp.active ? ', in range' : ', waiting outside the price'}` : `${n} Obsidian V3 positions (${ids}), ${state.lp.active} in range`; },
         amountText: () => `${nf(state.bal.lpCrofam)} CROFAM + ${nf(state.bal.lpWcro, 2)} WCRO`,
         toCro: () => state.bal.lpCrofam * state.prices.crofamCro + state.bal.lpWcro },
-      { key: 'vvs', name: 'CROFAM/WCRO VVS V3 Liquidity', color: '#c38bff', lp: true,
+      { key: 'vvs', name: 'VVS V3 Liquidity', color: '#c38bff', lp: true,
         sub: () => { const n = state.vvs.ids.length, ids = state.vvs.ids.map(i => '#' + i).join(', ');
           return n === 1 ? `VVS V3 position ${ids}, launch pool${state.vvs.active ? ', in range' : ', waiting outside the price'}` : `${n} VVS V3 positions (${ids}), ${state.vvs.active} in range`; },
         amountText: () => `${nf(state.bal.vvsCrofam || 0)} CROFAM + ${nf(state.bal.vvsWcro || 0, 2)} WCRO`,
@@ -706,6 +711,13 @@
       if (!r) return null;
       return { staked: units(r[0]), crofam: units(r[1]), wcro: units(r[2]), cro: units(r[3]) };
     }
+    /* Gesamte Liquidity beider Pools (alle Anbieter, nicht nur die Treasury) */
+    async function loadPools() {
+      const bal = (tok, who) => ['eth_call', [{ to: tok, data: '0x70a08231' + pad(who) }, 'latest']];
+      const r = await rpcBatch([bal(TOKEN, VVS_POOL), bal(WCRO, VVS_POOL), bal(TOKEN, OBS_POOL), bal(WCRO, OBS_POOL)]);
+      if (!r || r.some(v => v === null)) return null;
+      return { crofam: units(r[0]) + units(r[2]), wcro: units(r[1]) + units(r[3]) };
+    }
     /* V3 (Obsidian bzw. VVS): alle CROFAM/WCRO-Positionen der Treasury, exakt aus Kurs, Preisspanne und offenen Gebühren */
     async function loadLp(PM, FACTORY) {
       const M256 = 2n ** 256n, md = x => ((x % M256) + M256) % M256;
@@ -754,7 +766,8 @@
     let busy = false;
     async function refresh() {
       if (busy) return; busy = true; const status = $('#tr-status'); status.textContent = 'Updating live values…';
-      const [p, b, lp, vvs] = await Promise.all([loadPrices(), loadBalances(), loadLp(OBS_PM, OBS_FACTORY).catch(() => null), loadLp(VVS_PM, VVS_FACTORY).catch(() => null)]);
+      const [p, b, lp, vvs, pools] = await Promise.all([loadPrices(), loadBalances(), loadLp(OBS_PM, OBS_FACTORY).catch(() => null), loadLp(VVS_PM, VVS_FACTORY).catch(() => null), loadPools().catch(() => null)]);
+      if (pools) publish('pools', pools);
       if (p) { state.prices = p; publish('prices', p); }
       if (b) Object.keys(b).forEach(k => { if (b[k] !== null) state.bal[k] = b[k]; });
       if (lp) { state.bal.lpCrofam = lp.crofam; state.bal.lpWcro = lp.wcro; state.lp.ids = lp.ids; state.lp.active = lp.active; }

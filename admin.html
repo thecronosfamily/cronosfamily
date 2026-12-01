@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>CROFAM Admin</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=20261130g">
+  <link rel="stylesheet" href="styles.css?v=20261201a">
   <style>
     .admin { max-width: 980px; margin: 0 auto; padding: 48px var(--gutter) 100px; display: grid; gap: 22px; }
     .admin h1 { font-size: clamp(30px, 4vw, 42px); }
@@ -113,6 +113,30 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
       <div id="raid-detail"></div>
     </section>
 
+    <section class="box gold" aria-labelledby="h-lore" id="sec-lore" hidden>
+      <h2 id="h-lore">Lore: add or edit a chapter</h2>
+      <p class="muted" style="margin-top:0">The chapter appears on thecronosfamily.com/lore.html at the release time. Before that, no one can read it.</p>
+      <form id="lore-form" novalidate>
+        <div class="row">
+          <div class="field"><label for="l-n">Chapter</label><input id="l-n" type="number" min="1" max="999"></div>
+          <div class="field"><label for="l-rel">Appears on (your time)</label><input id="l-rel" type="datetime-local"><small>Suggested: 2 days after the last chapter, 16:00 UTC.</small></div>
+        </div>
+        <div class="field"><label for="l-title">Title</label><input id="l-title" maxlength="160" placeholder="The Smiling Mask"></div>
+        <div class="field"><label for="l-sub">Subtitle</label><input id="l-sub" maxlength="160" placeholder="The roads between the kingdoms"></div>
+        <div class="field"><label for="l-text">Text</label><textarea id="l-text" rows="14" placeholder="Paste the chapter here. Leave an empty line between paragraphs. *Words between stars* appear in italics."></textarea></div>
+        <div class="field"><label for="l-img">Image</label><input id="l-img" type="file" accept="image/png,image/jpeg,image/webp"><small id="l-img-hint">Shrunk to 1200 px automatically.</small>
+          <img id="l-prev" alt="" hidden style="display:block;max-width:220px;margin-top:10px;border-radius:12px;border:1px solid var(--line)"></div>
+        <details style="margin-bottom:14px"><summary class="muted" style="cursor:pointer">This chapter starts a new book (optional)</summary>
+          <div class="field" style="margin-top:10px"><label for="l-book">Book title</label><input id="l-book" maxlength="160" placeholder="Book III: …"></div>
+          <div class="field"><label for="l-bookintro">Book intro</label><input id="l-bookintro" maxlength="600"></div>
+        </details>
+        <div class="actions"><button class="button button-solid" type="submit" id="l-save">Save chapter</button><button class="button button-ghost" type="button" id="l-reset">New chapter</button></div>
+        <p class="msg" id="lore-msg" role="status"></p>
+      </form>
+      <h3 style="margin:26px 0 10px">All chapters</h3>
+      <ul class="plist" id="lore-list"></ul>
+    </section>
+
     <section class="box" aria-labelledby="h-set" id="sec-set" hidden>
       <h2 id="h-set">Lionhearts settings</h2>
       <p class="muted" style="margin-top:0">Fill these in after the mint. Voting only works once the contract is set.</p>
@@ -156,8 +180,8 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
       try {
         await call('GET', '/admin/check');
         try { localStorage.setItem('crofam-vote-api', API); sessionStorage.setItem('crofam-admin', TOKEN); } catch (e) { /* egal */ }
-        msg('login-msg', 'Signed in.', 'ok'); ['sec-new', 'sec-list', 'sec-raid', 'sec-raids', 'sec-set'].forEach(id => { $(id).hidden = false; });
-        loadPolls(); loadSettings(); loadRaids();
+        msg('login-msg', 'Signed in.', 'ok'); ['sec-new', 'sec-list', 'sec-raid', 'sec-raids', 'sec-lore', 'sec-set'].forEach(id => { $(id).hidden = false; });
+        loadPolls(); loadSettings(); loadRaids(); loadLore();
         const chk = await call('GET', '/admin/check');
         $('raid-setup').textContent = (chk.xLogin ? 'X login: ready. ' : 'X login: missing secret X_CLIENT_SECRET in Cloudflare. ') + (chk.xRead ? 'Reply check: ready.' : 'Reply check: missing secret X_BEARER in Cloudflare.');
       } catch (e) { msg('login-msg', e.message === 'Failed to fetch' ? 'The server could not be reached. Check the address.' : e.message, 'err'); }
@@ -263,6 +287,82 @@ Supply Solo WCRO Liquidity to secure the chart on the downside</textarea></div>
       } catch (e) { msg('rlist-msg', e.message, 'err'); }
     }
     $('raid-reload').addEventListener('click', loadRaids);
+    /* ---- Lore ---- */
+    let loreChapters = [], loreEdit = null, loreImg = null;
+    const SLOT = 2 * 864e5;
+    function nextSlot() {
+      const last = loreChapters.reduce((m, c) => Math.max(m, c.releaseAt), 0);
+      if (last) return last + SLOT;
+      const d = new Date(); d.setUTCHours(16, 0, 0, 0); if (d < new Date()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime();
+    }
+    function loreReset() {
+      loreEdit = null; loreImg = null;
+      ['l-title', 'l-sub', 'l-text', 'l-book', 'l-bookintro'].forEach(id => { $(id).value = ''; });
+      $('l-img').value = ''; $('l-prev').hidden = true;
+      $('l-n').value = loreChapters.reduce((m, c) => Math.max(m, c.n), 0) + 1;
+      $('l-rel').value = local(new Date(nextSlot()));
+      $('l-img-hint').textContent = 'Shrunk to 1200 px automatically.'; $('l-save').textContent = 'Save chapter';
+    }
+    function loreFill(c) {
+      loreEdit = c.n; loreImg = null;
+      $('l-n').value = c.n; $('l-title').value = c.title; $('l-sub').value = c.kingdom || '';
+      $('l-text').value = c.paras.join('\n\n'); $('l-rel').value = local(new Date(c.releaseAt));
+      $('l-book').value = c.book ? c.book.title : ''; $('l-bookintro').value = c.book ? c.book.intro : '';
+      $('l-img').value = ''; if (c.img) { $('l-prev').src = c.img.startsWith('http') ? c.img : '/' + c.img; $('l-prev').hidden = false; }
+      $('l-img-hint').textContent = 'Leave empty to keep the current image.'; $('l-save').textContent = `Save chapter ${c.n}`;
+      $('sec-lore').scrollIntoView({ behavior: 'smooth' });
+    }
+    $('l-img').addEventListener('change', () => {
+      const f = $('l-img').files[0]; loreImg = null; if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => { const im = new Image(); im.onload = () => {
+        const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        loreImg = { data: c.toDataURL('image/jpeg', .86), w: c.width, h: c.height };
+        $('l-prev').src = loreImg.data; $('l-prev').hidden = false;
+      }; im.src = fr.result; };
+      fr.readAsDataURL(f);
+    });
+    $('l-reset').addEventListener('click', loreReset);
+    $('lore-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if ($('l-img').files[0] && !loreImg) { msg('lore-msg', 'The image is still loading, please wait a second.', 'err'); return; }
+      try {
+        msg('lore-msg', 'Saving…');
+        const n = Number($('l-n').value);
+        if (!loreEdit && loreChapters.some(c => c.n === n) && !confirmOverwrite(n)) return;
+        const j = await call('POST', '/admin/lore', { n, title: $('l-title').value, kingdom: $('l-sub').value, text: $('l-text').value,
+          releaseAt: new Date($('l-rel').value).getTime(), bookTitle: $('l-book').value, bookIntro: $('l-bookintro').value,
+          image: loreImg ? loreImg.data : null, w: loreImg ? loreImg.w : null, h: loreImg ? loreImg.h : null });
+        msg('lore-msg', `Chapter ${j.n} saved. It appears on ${new Date($('l-rel').value).toLocaleString()}.`, 'ok');
+        await loadLore(); loreReset();
+      } catch (err) { msg('lore-msg', err.message, 'err'); }
+    });
+    let overwriteOk = null;
+    function confirmOverwrite(n) {
+      if (overwriteOk === n) { overwriteOk = null; return true; }
+      overwriteOk = n; msg('lore-msg', `Chapter ${n} already exists. Click "Save chapter" again to replace it.`, 'err'); return false;
+    }
+    async function loadLore() {
+      try {
+        const j = await call('GET', '/admin/lore'); loreChapters = j.chapters;
+        const ul = $('lore-list'); ul.replaceChildren();
+        loreChapters.forEach(c => {
+          const li = document.createElement('li'), info = document.createElement('div'), t = document.createElement('strong'), s = document.createElement('small');
+          const live = c.releaseAt <= Date.now();
+          t.textContent = `${c.n}. ${c.title}`;
+          s.textContent = (live ? 'Live since ' : 'Scheduled for ') + new Date(c.releaseAt).toLocaleString() + (c.book ? ` · starts ${c.book.title}` : '');
+          info.append(t, s);
+          const act = document.createElement('div'); act.className = 'actions';
+          act.append(btn('Edit', '', () => loreFill(c)));
+          const del = btn('Delete', 'button-ghost danger', async () => { if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Click again to delete'; return; }
+            await call('DELETE', `/admin/lore/${c.n}`).catch(e => msg('lore-msg', e.message, 'err')); loadLore(); });
+          act.append(del); li.append(info, act); ul.append(li);
+        });
+        if (!loreEdit) loreReset();
+      } catch (e) { msg('lore-msg', 'The chapters could not be loaded.', 'err'); }
+    }
+
 
     async function loadSettings() {
       try { const j = await (await fetch(API + '/settings')).json(); $('contract').value = j.contract || ''; $('tattoos').value = (j.projectTattoos && j.projectTattoos.length ? j.projectTattoos : DEFAULT_TATTOOS).join('\n'); if (j.traitsLoaded) msg('tr-msg', `${j.traitsLoaded} lions are stored on the vote server.`, 'ok'); } catch (e) { /* egal */ }

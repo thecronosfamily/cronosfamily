@@ -64,6 +64,13 @@
     return box;
   }
 
+  function endEl() {
+    const box = el('div', 'lore-end'); box.id = 'the-end';
+    box.append(el('span', 'lore-end-rule'), el('h2', 'gold-text', 'The End'), el('span', 'lore-end-rule'));
+    box.append(el('p', 'lore-sub', 'The Shattered Heart · A Lionhearts Lore'));
+    return box;
+  }
+
   function render() {
     const list = $('#lore-chapters'), toc = $('#lore-toc');
     list.replaceChildren(); toc.replaceChildren();
@@ -84,6 +91,8 @@
       tx.lastChild.dataset.at = data.next.releaseAt;
       a.append(el('i', '', '🔒'), tx); toc.append(a);
       list.lastChild.id = 'chapter-next';
+    } else if (data.end) {
+      list.append(endEl());
     }
     tick();
     if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 50); }

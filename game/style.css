@@ -186,13 +186,9 @@ main:has(#cine.on) #cine{--s:clamp(34px,min(9cqw,13cqh),66px)}#stage{container-t
 .ts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px;margin-top:7px}.ts button{display:flex;align-items:center;gap:6px;padding:0 7px;border:2px solid var(--line);border-radius:10px;background:var(--navy2);font-weight:700;font-size:15px}.ts .ic{width:17px;height:17px}.ts button[aria-pressed=true]{border-color:var(--gold);background:var(--navy3)}
 .fair{border-left:0;background:var(--navy2);border-radius:12px;padding:10px 13px;font-size:16px;color:#dbe3ff}
 .lions button{position:relative;width:86px;height:86px}.lions button b{position:absolute;left:3px;bottom:3px;background:#0b1433;color:var(--rc);border-radius:7px;padding:0 6px;font:900 16px/24px var(--h)}.lions button span{position:absolute;right:3px;bottom:3px;background:#0b1433;border-radius:7px;padding:3px;display:grid}.lions .ic{width:18px;height:18px}
-/* victory */
-.vic{position:relative;height:250px;margin:-22px -22px 14px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#4a2a78,#0e1740 70%)}
-.vic img{position:absolute;left:50%;bottom:0;width:190px;height:190px;object-fit:cover;margin-left:-95px;border-radius:50% 50% 0 0;opacity:.35}
-.hs{position:absolute;left:50%;top:18px;width:230px;margin-left:-115px;overflow:visible;filter:drop-shadow(0 0 18px rgba(255,120,190,.7));animation:beat 1.1s 1.7s ease-in-out infinite}
-.hw path{animation:sj .75s backwards cubic-bezier(.3,.7,.2,1)}@keyframes sj{from{transform:translate(var(--x),var(--y)) rotate(50deg);opacity:0}}
-.ho{fill:none;stroke:#ffe9a8;stroke-width:3.5;animation:fi .4s 1.5s backwards}@keyframes fi{from{opacity:0}}@keyframes beat{0%,40%,100%{transform:none}12%{transform:scale(1.09)}24%{transform:scale(1)}32%{transform:scale(1.05)}}
-.vic i{position:absolute;top:-16px;width:8px;height:13px;border-radius:2px;animation:cf 3s linear infinite}@keyframes cf{to{transform:translateY(290px) rotate(620deg)}}
+/* victory: the First Heart over the ten kingdoms, embers rise */
+.vic{position:relative;aspect-ratio:16/9;margin:-22px -22px 14px;overflow:hidden}.vic img{width:100%;height:100%;object-fit:cover;display:block;animation:vz 14s ease-out both;transform-origin:50% 25%}@keyframes vz{from{transform:scale(1.35)}}
+.vic i{position:absolute;bottom:-8px;width:5px;height:5px;border-radius:50%;background:#ffe3a0;box-shadow:0 0 10px 3px #ff9d2e;animation:em 6s linear infinite}@keyframes em{0%{transform:none;opacity:0}15%{opacity:.9}100%{transform:translate(26px,-330px);opacity:0}}
 @media(max-width:900px){#stage{height:min(58dvh,72vw + 110px)}.setup #stage{position:relative;min-height:240px;height:min(42dvh,64vw)}#hud i{width:28px;height:28px}#hud b{font-size:15px}#hud div{padding-right:10px}#toast{top:54px}.kimg{position:relative;z-index:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #zSnd[aria-pressed=false]{opacity:.55;border-color:var(--line)}#zSnd[aria-pressed=false] .s1,#zSnd[aria-pressed=true] .s0{display:none}
@@ -217,3 +213,4 @@ aside{container-type:inline-size}
 .lions{gap:9px;padding:3px 3px 8px}.lions.two2{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;justify-content:start}
 .lions button{width:76px;height:76px;opacity:1;border:2.5px solid var(--rc)!important;box-shadow:none!important}.lions button[aria-pressed=true]{outline:3px solid var(--cy);outline-offset:1px}
 .lions button b{font-size:14px;line-height:21px;padding:0 5px}.lions button span{padding:2px}.lions .ic{width:16px;height:16px}
+h1 a{color:inherit;text-decoration:none}

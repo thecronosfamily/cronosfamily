@@ -157,7 +157,7 @@ function words(){
   for(const[i,k]of[['zIn','zoomIn'],['zOut','zoomOut'],['zFit','zoomFit']]){$(i).setAttribute('aria-label',L()[k]);$(i).title=L()[k]}
   $('tabMap').setAttribute('aria-current',view==='map');$('tabPlay').setAttribute('aria-current',view==='play');
 }
-function draw(){words();paint();if(view==='map')sideMap();else if(!G)sideSetup();else sideGame()}
+function draw(){words();paint();Sfx.music(view==='play');if(view==='map')sideMap();else if(!G)sideSetup();else sideGame()}
 function go(v){if(v!==view){zoomBack();Cine.close()}view=v;hov=-1;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);side.scrollTop=0;draw()}
 $('tabMap').onclick=()=>go('map');$('tabPlay').onclick=()=>go('play');
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if((v==='map'||v==='play')&&v!==view)go(v)});
@@ -333,7 +333,7 @@ function finish(){
   party.length=0;Cine.close();arrow();busy=false;fast=false;const st=G.st,me=st.players[0],win=st.winner===0;store.del('lhk-save');if(st.winner<0)st.winner=99;unpick();draw();
   const pts=win?Math.round((1000*G.riv.length+Math.max(0,30-st.round)*25)*({easy:.5,normal:1,hard:1.5}[G.lvl])-5*me.lost):0,score=Math.max(win?100:0,pts),best=Math.max(store.get('lhk-best',0),score);store.set('lhk-best',best);if(view==='play')Sfx.play(win?'victory':'defeat');
   const wk=win?null:(st.winner<4?G.riv[st.winner-1]:G.riv[0]);
-  dlg.innerHTML=`${win?`<div class="vic"><img src="${esc(G.lion.image||'img/lion.jpg')}" alt="">${window.LHKHeart(Object.values(D.K).map(k=>k.color))}${Array.from({length:34},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i*.31)%3}s;animation-duration:${2.2+(i*.17)%1.6}s;background:${['#ffd34d','#ff6fae','#4fdcff','#fff'][i%4]}"></i>`).join('')}</div>`:`<img class="endimg" src="${img(wk)}" alt="">`}<h2>${win?L().won:L().lost}</h2><p>${win?(st.win==='shards'?L().wonShards(E.shards(st,0)):L().wonAll):(st.winner<4?L().lostShards(esc(nm(wk))):L().lostAll)}</p>${win?`<p class="score">${score} ${L().points}</p>`:''}<p class="mut">${L().round} ${st.round}. ${L().conq}: ${me.won}. ${L().lostA}: ${me.lost}.${best?` ${L().best}: ${best}.`:''}</p>${G.lion.id?'':`<p class="mut">${L().demoPts}</p>`}<div class="btns" style="margin-top:14px"><button type="button" class="gold big" id="ag">${L().again}</button></div>`;
+  dlg.innerHTML=`${win?`<div class="vic"><img src="heart.jpg" alt="">${Array.from({length:22},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:-${(i*.61)%6}s;animation-duration:${5+(i*.37)%3}s"></i>`).join('')}</div>`:`<img class="endimg" src="${img(wk)}" alt="">`}<h2>${win?L().won:L().lost}</h2><p>${win?(st.win==='shards'?L().wonShards(E.shards(st,0)):L().wonAll):(st.winner<4?L().lostShards(esc(nm(wk))):L().lostAll)}</p>${win?`<p class="score">${score} ${L().points}</p>`:''}<p class="mut">${L().round} ${st.round}. ${L().conq}: ${me.won}. ${L().lostA}: ${me.lost}.${best?` ${L().best}: ${best}.`:''}</p>${G.lion.id?'':`<p class="mut">${L().demoPts}</p>`}<div class="btns" style="margin-top:14px"><button type="button" class="gold big" id="ag">${L().again}</button></div>`;
   $('ag').onclick=()=>dlg.close();dlg.onclose=()=>{G=null;draw()};
   /* website hook: send the result to your leaderboard server */
   dispatchEvent(new CustomEvent('lhk:result',{detail:{win,score,rounds:st.round,level:G.lvl,rivals:G.riv,lion:G.lion.id,address:addr}}));
@@ -381,6 +381,7 @@ $('zFx').onclick=()=>{const v=!cineOn;store.set('lhk-cine',v);cineOn=v;if(!v)Cin
 $('zSnd').onclick=()=>{Sfx.set(!Sfx.on);if(Sfx.on)Sfx.play('bonus');toast(Sfx.on?L().sndOn:L().sndOff);words()};
 $('cine').onclick=()=>Cine.hurry();
 Fx.init({stage,view:()=>V});
+if(LIVE){const h=document.querySelector('h1');h.innerHTML=`<a href="../">${h.innerHTML}</a>`}
 if(location.hash==='#play')view='play';
 window.LHKGame={state:()=>G};draw();
 })();

@@ -136,6 +136,4 @@ let rt;function ribbon(img,title,sub,col,ms){const r=$('ribbon');r.innerHTML=`<i
 addEventListener('DOMContentLoaded',()=>{});
 window.LHKCine={open,roll,end,close,hurry,ribbon,get on(){return on}};
 
-/* ten shards fly together to the First Heart */
-window.LHKHeart=cols=>{const n=cols.length,R=90;return`<svg class="hs" viewBox="-70 -66 140 128" aria-hidden="true"><defs><clipPath id="hcl"><path d="M0 52C-66 6-62-38-36-50-18-57-4-47 0-32 4-47 18-57 36-50 62-38 66 6 0 52Z"/></clipPath></defs><g clip-path="url(#hcl)" class="hw">${cols.map((c,i)=>{const a=i/n*TAU,b=(i+1)/n*TAU,m=(a+b)/2,p=q=>`${(Math.cos(q)*R).toFixed(1)} ${(Math.sin(q)*R).toFixed(1)}`;return`<path d="M0 0L${p(a)}L${p(b)}Z" fill="${c}" stroke="#fff" stroke-width="1.4" style="--x:${(Math.cos(m)*120).toFixed(0)}px;--y:${(Math.sin(m)*120).toFixed(0)}px;animation-delay:${i*90}ms"/>`}).join('')}</g><path class="ho" d="M0 52C-66 6-62-38-36-50-18-57-4-47 0-32 4-47 18-57 36-50 62-38 66 6 0 52Z"/></svg>`};
 })();

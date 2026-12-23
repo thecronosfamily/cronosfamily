@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lionhearts Kingdoms: Battle for the Map</title>
+<meta name="claude:search" content="Lionhearts Kingdoms is an interactive fantasy map and a turn-based territory conquest game with dice. Explore ten painted kingdoms and their lion kings, then place armies, attack neighbours and collect royal seats against computer kings, with lands that rise from the map and battle scenes with 3D dice. Dark navy and gold look, 42 territories, English and German.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@800&family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Lionhearts <span>Kingdoms</span></h1>
+  <nav aria-label="View"><button id="tabMap" type="button" data-t="tabMap"></button><button id="tabPlay" type="button" data-t="tabPlay"></button></nav>
+  <div class="tools"><button id="btnRules" class="ghost" type="button" data-t="rules"></button><button id="btnLang" class="ghost" type="button" aria-label="Language">DE</button><button id="btnWallet" class="gold" type="button"></button></div>
+</header>
+<main>
+  <section id="stage" aria-label="Map">
+    <svg id="map" role="group"></svg><canvas id="fx" aria-hidden="true"></canvas><div id="vig" aria-hidden="true"></div>
+    <div id="hud" hidden></div>
+    <div id="zoom"><button id="zIn" type="button">+</button><button id="zOut" type="button">−</button><button id="zFit" type="button"><svg viewBox="0 0 20 20" width="18" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="zSnd" type="button"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="s1" d="M16.5 8.500a5 5 0 010 7M19 5.500a9 9 0 010 13"/><path class="s0" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button><button id="zFx" type="button"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path d="M4 3l12 13M20 3L8 16M13 18l5-5M11 18l-5-5M17 17l3 3M7 17l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div id="cine"></div><div id="ribbon"></div>
+    <div id="tip" hidden></div><div id="toast" role="status"></div>
+  </section>
+  <aside id="side"></aside>
+</main>
+<dialog id="dlg"></dialog>
+<script src="map-data.js"></script><script src="engine.js"></script><script src="texts.js"></script>
+<!-- on the website: the one wallet connection of the whole site (/wallet.js). The game lives in the folder /game/. -->
+<script>if(/(^|\.)thecronosfamily\.com$/.test(location.hostname))document.write('<script src="/wallet.js"><\/script>')</script>
+<script src="lhk-wallet.js"></script><script src="sfx.js"></script><script src="fx.js"></script><script src="game.js"></script>
+</body>
+</html>

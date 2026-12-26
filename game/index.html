@@ -2,33 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lionhearts Kingdoms: Battle for the Map</title>
-<meta name="claude:search" content="Lionhearts Kingdoms is an interactive fantasy map and a turn-based territory conquest game with dice. Explore ten painted kingdoms and their lion kings, then place armies, attack neighbours and collect royal seats against computer kings, with lands that rise from the map and battle scenes with 3D dice. Dark navy and gold look, 42 territories, English and German.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@800&family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lionhearts Kingdoms</title>
+<meta name="description" content="Ten kings, one broken heart. Lead your Lion across a living 3D map, win the kings for your cause and make the First Heart whole again. Free strategy game by CROFAM, alone or against up to three people.">
+<meta name="theme-color" content="#070a1c">
+<meta property="og:type" content="website"><meta property="og:title" content="Lionhearts Kingdoms"><meta property="og:description" content="Ten kings, one broken heart. Free strategy game by CROFAM."><meta property="og:url" content="https://thecronosfamily.com/game/"><meta property="og:image" content="https://thecronosfamily.com/game/heart.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preload" href="grenze.woff2?v=11" as="font" type="font/woff2" crossorigin><link rel="preload" href="alegreya-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="alegreya-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="start-h.webp?v=11" as="image" media="(max-aspect-ratio:5/8)" fetchpriority="high"><link rel="preload" href="start-t.webp?v=11" as="image" media="(min-aspect-ratio:5001/8000) and (max-aspect-ratio:5/4)" fetchpriority="high"><link rel="preload" href="start-q.webp?v=11" as="image" media="(min-aspect-ratio:5001/4000)" fetchpriority="high">
+<link rel="preload" href="map.webp?v=11" as="image"><link rel="preload" href="stand.webp?v=11" as="image"><link rel="preload" href="kristalle.webp?v=11" as="image">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
-<body>
-<header>
-  <h1>Lionhearts <span>Kingdoms</span></h1>
-  <nav aria-label="View"><button id="tabMap" type="button" data-t="tabMap"></button><button id="tabPlay" type="button" data-t="tabPlay"></button></nav>
-  <div class="tools"><button id="btnRules" class="ghost" type="button" data-t="rules"></button><button id="btnLang" class="ghost" type="button" aria-label="Language">DE</button><button id="btnWallet" class="gold" type="button"></button></div>
-</header>
-<main>
-  <section id="stage" aria-label="Map">
-    <svg id="map" role="group"></svg><canvas id="fx" aria-hidden="true"></canvas><div id="vig" aria-hidden="true"></div>
-    <div id="hud" hidden></div>
-    <div id="zoom"><button id="zIn" type="button">+</button><button id="zOut" type="button">−</button><button id="zFit" type="button"><svg viewBox="0 0 20 20" width="18" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="zSnd" type="button"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="s1" d="M16.5 8.500a5 5 0 010 7M19 5.500a9 9 0 010 13"/><path class="s0" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button><button id="zFx" type="button"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path d="M4 3l12 13M20 3L8 16M13 18l5-5M11 18l-5-5M17 17l3 3M7 17l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div id="cine"></div><div id="ribbon"></div>
-    <div id="tip" hidden></div><div id="toast" role="status"></div>
-  </section>
-  <aside id="side"></aside>
-</main>
+<body data-view="home">
+<canvas id="map"></canvas>
+<div id="still" aria-hidden="true"></div>
+<div id="over" aria-hidden="true"></div>
+<div id="shade" aria-hidden="true"></div>
+<div id="top"><button type="button" id="bMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="hud"></div></div>
+<div id="clk" role="timer" hidden></div>
+<div id="tools"><button type="button" id="bSnd"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 9v6h4l5 4V5L8 9z"/><path class="s1" d="M16.500 8.500a5 5 0 010 7M19 5.500a9 9 0 010 13"/><path class="s0" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button><button type="button" id="bFit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<div id="shards" role="group"></div>
+<section id="dock" hidden></section>
+<main id="menu"><div class="home" style="animation:none"><header><a class="ico" href="https://thecronosfamily.com/" aria-label="Back to the website"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4l8 7.500M6.500 9.500V20h11V9.500M10 20v-5.500h4V20"/></svg></a><div><div class="lg"><button type="button" class="lb" data-go="lang" aria-haspopup="menu" aria-expanded="false" aria-label="Language: English"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4.800 5.200 4.800 12.800 0 18M12 3c-4.800 5.200-4.800 12.800 0 18"/></svg><b>EN</b><svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button></div><button type="button" class="wl" data-go="wallet">Connect wallet</button></div></header><h1>Lionhearts <br>Kingdoms</h1><p class="sub">Ten kings. One broken heart.</p><div class="hb"><button type="button" class="go" data-go="prep">Play solo</button><button type="button" class="ln" data-go="net">Play online</button><div class="hs"><button type="button" class="lk" data-go="map">Explore the map</button><button type="button" class="lk" data-go="how">How to play</button></div></div></div></main>
+<script>
+/* The start screen is there at once: the first view of the map as a picture, the words in the chosen language, and a gold button that fills while the kingdoms wake up. game.js takes over with LHKStart.done(). */
+window.LHKStart=(()=>{
+const T={"en":["Back to the website","Language","Connect wallet","Ten kings. One broken heart.","Continue","Play solo","Play online","Explore the map","How to play","Waking the kingdoms …","The map could not be loaded. Please check your connection and reload the page.","Reload"],"de":["Zurück zur Website","Sprache","Wallet verbinden","Zehn Könige. Ein zerbrochenes Herz.","Weiterspielen","Solo spielen","Online spielen","Karte erkunden","So geht’s","Die Königreiche erwachen …","Die Karte konnte nicht geladen werden. Bitte prüf deine Verbindung und lade die Seite neu.","Neu laden"],"fr":["Retour au site","Langue","Connecter le wallet","Dix rois. Un cœur brisé.","Continuer","Jouer en solo","Jouer en ligne","Explorer la carte","Comment jouer","Les royaumes s’éveillent…","La carte n’a pas pu être chargée. Vérifie ta connexion et recharge la page.","Recharger"],"es":["Volver a la web","Idioma","Conectar wallet","Diez reyes. Un corazón roto.","Continuar","Jugar solo","Jugar en línea","Explorar el mapa","Cómo se juega","Los reinos despiertan…","No se pudo cargar el mapa. Revisa tu conexión y vuelve a cargar la página.","Volver a cargar"]},P={"h":{"w":441,"h":924,"u":1230,"tilt":0.4979,"fov":0.6041},"t":{"w":918,"h":1329,"u":1254,"tilt":0.5532,"fov":0.5601},"q":{"w":1992,"h":1099,"u":1650,"tilt":0.7123,"fov":0.6672}},V="?v=11",$=(q,e)=>(e||document).querySelector(q),m=$("#menu"),box=$("#still"),im=new Image,st=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let l=st("lhk-lang"),tap="",kind="",cam=null,n=0,over=false;if(!T[l])l="en";const t=T[l],sv=st("lhk2-save"),old=sv&&sv.st&&sv.st.v===4&&sv.st.winner<0;
+if(l!=="en"){document.documentElement.lang=l;$(".ico",m).setAttribute("aria-label",t[0]);const b=$(".lb",m);b.setAttribute("aria-label",t[1]+": "+{de:"Deutsch",fr:"Fran\u00e7ais",es:"Espa\u00f1ol"}[l]);$("b",b).textContent=l.toUpperCase();$(".wl",m).textContent=t[2];$(".sub",m).textContent=t[3];$("[data-go=prep]",m).textContent=t[5];$("[data-go=net]",m).textContent=t[6];$("[data-go=map]",m).textContent=t[7];$("[data-go=how]",m).textContent=t[8]}
+if(old){const b=$("[data-go=prep]",m),r=b.cloneNode();r.dataset.go="resume";r.textContent=t[4];b.className="ln";b.before(r)}
+const go=$(".go",m),word=go.textContent,lab=document.createElement("span");lab.textContent=word;go.replaceChildren(lab);go.classList.add("wait");
+/* the picture lies exactly where the living map will be: same middle, same size, same distance */
+function place(){const W=box.clientWidth,H=box.clientHeight,k=W/H<=.625?"h":W/H<=1.25?"t":"q",c=P[k],rest=Math.max(1400,Math.min(2300,838.46*W/H))*.8,z=Math.max(W/c.w,H/c.h,W*c.u/(rest*c.w)),s=im.style;if(k!==kind){kind=k;im.src="start-"+k+".webp"+V}s.width=c.w*z+"px";s.height=c.h*z+"px";s.left=(W-c.w*z)/2+"px";s.top=(H-c.h*z)/2+"px";cam={x:768,y:512,s:W*c.u/(c.w*z),tilt:c.tilt,fov:2*Math.atan(H/(c.h*z)*Math.tan(c.fov/2)),rest}}
+im.alt="";im.onload=()=>im.classList.add("on");place();box.append(im);addEventListener("resize",place);
+/* a tap before everything is ready is kept */
+const early=e=>{const b=e.target.closest("[data-go]");if(!b)return;e.stopPropagation();tap=b.dataset.go;const g=$(".go",m);if(b===go||tap==="prep"||tap==="net"||tap==="map"||tap==="how"){m.querySelectorAll(".pick").forEach(x=>x.classList.remove("pick"));b.classList.add("pick");lab.textContent=t[9]}};m.addEventListener("click",early,true);
+const fail=(s,b)=>{if(over)return;over=true;const h=$(".hb",m);h.innerHTML='<p class="warnp" role="alert"></p>';h.firstChild.textContent=s;if(b!==false){const x=document.createElement("button");x.type="button";x.className="go";x.textContent=t[11];x.onclick=()=>location.reload();h.append(x)}m.removeEventListener("click",early,true)};
+addEventListener("error",e=>{const x=e.target;if(x&&x.tagName==="SCRIPT"&&!/wallet\.js/.test(x.src))fail(t[10])},true);
+return{fail,step(p){n=Math.max(n,p);go.style.setProperty("--p",Math.round(n*100)+"%")},
+done(){if(over)return null;over=true;m.removeEventListener("click",early,true);removeEventListener("resize",place);go.classList.remove("wait");go.textContent=word;place();setTimeout(()=>{box.classList.add("off");setTimeout(()=>box.remove(),1200)},60);return{cam,tap}}}})();LHKStart.step(.08)
+</script>
+<div id="tip" hidden></div>
+<div id="ribbon"></div>
+<div id="scene" hidden></div>
+<div id="duel" hidden></div>
+<div id="tale" hidden></div>
+<div id="toast" role="status"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<div id="lands" class="sr" role="group"></div>
 <dialog id="dlg"></dialog>
-<script src="map-data.js"></script><script src="engine.js"></script><script src="texts.js"></script>
+<script src="map-data.js?v=11"></script><script src="engine.js?v=11"></script><script src="texts.js?v=11"></script>
 <!-- on the website: the one wallet connection of the whole site (/wallet.js). The game lives in the folder /game/. -->
 <script>if(/(^|\.)thecronosfamily\.com$/.test(location.hostname))document.write('<script src="/wallet.js"><\/script>')</script>
-<script src="lhk-wallet.js"></script><script src="sfx.js"></script><script src="fx.js"></script><script src="game.js"></script>
+<script src="lhk-wallet.js?v=11"></script><script src="net.js?v=11"></script><script src="sfx.js?v=11"></script><script src="world.js?v=11"></script><script src="powers.js?v=11"></script><script src="heart.js?v=11"></script><script src="dice.js?v=11"></script><script src="duel.js?v=11"></script><script src="scenes.js?v=11"></script><script src="game.js?v=11"></script><script src="online.js?v=11"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
-/* Lionhearts Kingdoms – wallet and NFT loading. Read only: no transaction, no signature, never a seed phrase.
+/* Lionhearts Kingdoms – wallet and NFT loading. Read only: no transaction, never a seed phrase.
+   Online matches ask once a week for a free text signature, so nobody can play with someone else's Lion.
 
    On thecronosfamily.com the game uses the ONE wallet connection of the whole website (window.CrofamWallet from
    /wallet.js). Whoever is connected there is connected here as well, and the other way round.
@@ -60,5 +61,7 @@ async function lions(addr){ // {list, stakedKnown}
   const list=ids.length?(await meta(ids)).map(l=>normal(Object.assign(l,{staked:!h.includes(l.id)}))).sort((a,b)=>RANK[b.rar]-RANK[a.rar]||a.id-b.id):[];
   return{list,stakedKnown:!!s};
 }
-window.LHKWallet={connect,disconnect,on,lions,normal};
+/* free text signature, never a transaction */
+async function sign(message,a){const W=site();if(W)return W.sign(message);const hex='0x'+[...new TextEncoder().encode(message)].map(b=>b.toString(16).padStart(2,'0')).join('');return window.ethereum.request({method:'personal_sign',params:[hex,a]})}
+window.LHKWallet={sign,connect,disconnect,on,lions,normal};
 })();

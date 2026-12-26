@@ -1,0 +1,27 @@
+# Lionhearts Kingdoms: match server
+name = "lhk-pvp"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true
+
+[vars]
+TURN_SECONDS = "90"
+ROUNDS = "15"
+ORIGINS = "https://thecronosfamily.com,https://www.thecronosfamily.com"
+NFT = "0x25AaBa3C218eBE3bBF8423C56C0084AA79aA249A"
+RPCS = "https://evm.cronos.org,https://cronos-evm-rpc.publicnode.com"
+VOTES = "https://crofam-votes.thecronosfamily.workers.dev"
+IPFS = "https://ipfs.io/ipfs/,https://dweb.link/ipfs/"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Lobby"]

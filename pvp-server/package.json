@@ -1,0 +1,13 @@
+{
+  "name": "lhk-pvp",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Match server for Lionhearts Kingdoms (free online play)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.100.0"
+  }
+}
